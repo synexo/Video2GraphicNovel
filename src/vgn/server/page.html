@@ -1,0 +1,402 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video &#8594; Graphic Novel</title>
+<style>
+ :root{--bg:#14161a;--card:#1e2229;--fg:#e8eaed;--mut:#9aa3af;--acc:#4f8cff;}
+ *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);
+   font:16px/1.4 system-ui,Segoe UI,Roboto,sans-serif;padding:16px;max-width:680px;margin:auto}
+ h1{font-size:1.15rem;margin:.2rem 0 .8rem} .mut{color:var(--mut)}
+ .row{display:flex;gap:8px;flex-wrap:wrap} input[type=search]{flex:1;min-width:0;padding:12px;
+   border-radius:10px;border:1px solid #2c313a;background:var(--card);color:var(--fg)}
+ button{padding:11px 14px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+ button.sec{background:#2c313a;color:var(--fg)} button.chip{padding:7px 11px;background:#2c313a;color:var(--fg);font-weight:600}
+ button.chip.on{background:var(--acc);color:#fff}
+ ul{list-style:none;padding:0;margin:12px 0}
+ li{background:var(--card);border:1px solid #2c313a;border-radius:12px;padding:13px;
+   margin-bottom:9px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+ li:active{border-color:var(--acc)} .badge{font-size:.7rem;color:var(--mut);border:1px solid #333;
+   border-radius:20px;padding:2px 8px;text-transform:uppercase;white-space:nowrap}
+ .panel{background:var(--card);border:1px solid #2c313a;border-radius:12px;padding:16px;margin-top:8px}
+ .bar{height:12px;background:#2c313a;border-radius:20px;overflow:hidden;margin:12px 0}
+ .bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+ select{padding:10px;border-radius:10px;border:1px solid #2c313a;background:var(--bg);color:var(--fg)}
+ a.dl{display:block;text-align:center;background:#1f7a4d;color:#fff;text-decoration:none;
+   padding:12px;border-radius:10px;margin-top:8px;font-weight:600}
+ .err{color:#ffb0b0;white-space:pre-wrap;font-size:.9rem;background:#2a1c1c;border:1px solid #4a2a2a;
+   border-radius:10px;padding:10px}
+ .crumb{display:flex;align-items:center;gap:10px;margin:10px 0} .letters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+ h2{font-size:.85rem;text-transform:uppercase;color:var(--mut);letter-spacing:.05em;margin:18px 0 4px}
+ button.read{background:#1f7a4d}
+ /* ---- reader overlay ---- */
+ #reader{position:fixed;inset:0;z-index:50;background:#0b0c0f;display:none;
+   flex-direction:column;overscroll-behavior:none;touch-action:manipulation}
+ #reader.on{display:flex}
+ #rdstage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;
+   overflow:hidden;min-height:0}
+ #rdimg{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;
+   transition:opacity .12s} #rdimg.load{opacity:.35}
+ #rdzoneL,#rdzoneR{position:absolute;top:0;bottom:0;width:38%;z-index:2}
+ #rdzoneL{left:0} #rdzoneR{right:0}
+ #rdmsg{position:absolute;color:var(--mut);font-size:.95rem;text-align:center;padding:20px;z-index:1}
+ #rdspin{position:absolute;width:34px;height:34px;border:3px solid #333;border-top-color:var(--acc);
+   border-radius:50%;animation:rdspin 1s linear infinite;z-index:1;display:none}
+ #rdimg.load ~ #rdspin{display:block}
+ @keyframes rdspin{to{transform:rotate(360deg)}}
+ #rdtop{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#14161a;
+   border-bottom:1px solid #2c313a;z-index:3}
+ #rdtop b{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+ #rdtop .x{background:#2c313a;padding:8px 12px}
+ #rdbot{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#14161a;
+   border-top:1px solid #2c313a;z-index:3}
+ #rdbot input[type=range]{flex:1} #rdpg{font-size:.8rem;color:var(--mut);white-space:nowrap;min-width:64px;text-align:right}
+ #reader.chrome-hidden #rdtop,#reader.chrome-hidden #rdbot{display:none}
+</style></head><body>
+<h1>Video &#8594; Graphic Novel</h1>
+<div class="row">
+  <input id="q" type="search" placeholder="Search library&#8230;" autocomplete="off">
+  <button onclick="doSearch()">Search</button>
+</div>
+<ul id="results"></ul>
+<div id="convert" class="panel" style="display:none"></div>
+<h2>Conversions</h2>
+<div id="jobs"><div class="mut">Loading&#8230;</div></div>
+<h2>Browse</h2>
+<div id="browse"></div>
+<p class="mut" style="font-size:.75rem;margin-top:28px" id="foot">video2graphicnovel &middot; MIT licensed</p>
+<script>
+const $=s=>document.querySelector(s);
+const post=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-VGN-Request':'1'},
+  body:JSON.stringify(body||{})}); const el=(t,p={})=>Object.assign(document.createElement(t),p);
+function showErr(box,msg){ box.innerHTML=''; const d=el('div',{className:'err',textContent:msg}); box.appendChild(d); }
+
+/* ---------- search ---------- */
+async function doSearch(){
+  const q=$('#q').value.trim(); const ul=$('#results'); ul.innerHTML=''; $('#convert').style.display='none';
+  if(!q) return;
+  ul.innerHTML='<li class="mut">Searching&#8230;</li>';
+  const d=await (await fetch('/api/search?q='+encodeURIComponent(q))).json();
+  ul.innerHTML='';
+  if(d.error){ showErr(ul,d.error); return; }
+  if(!d.results.length){ ul.innerHTML='<li class="mut">No matches.</li>'; return; }
+  for(const it of d.results){ ul.appendChild(rowLI(it.label,it.type,()=>showConvert(it.key,it.label))); }
+}
+function rowLI(label,badge,onclick){
+  const li=el('li'); li.appendChild(el('span',{textContent:label}));
+  if(badge) li.appendChild(el('span',{className:'badge',textContent:badge}));
+  li.onclick=onclick; return li;
+}
+
+/* ---------- browse (drill-down) ---------- */
+let stack=[];
+function render(){ const e=stack[stack.length-1]; e.fn(); drawCrumb(); }
+function push(title,fn){ stack.push({title,fn}); render(); }
+function back(){ if(stack.length>1){ stack.pop(); render(); } }
+function drawCrumb(){
+  const b=$('#browse'); let c=b.querySelector('.crumb');
+  if(!c){ c=el('div',{className:'crumb'}); b.prepend(c); }
+  c.innerHTML='';
+  if(stack.length>1){ const bk=el('button',{className:'sec',textContent:'\u2190 Back'}); bk.onclick=back; c.appendChild(bk); }
+  c.appendChild(el('span',{className:'mut',textContent:stack.map(s=>s.title).join('  /  ')}));
+}
+function listInto(items,onItem,badge){
+  const b=$('#browse'); [...b.querySelectorAll('ul,.mut.load')].forEach(n=>n.remove());
+  const ul=el('ul'); for(const it of items){ ul.appendChild(rowLI(it.label,badge,()=>onItem(it))); }
+  if(!items.length) ul.innerHTML='<li class="mut">Empty.</li>';
+  b.appendChild(ul);
+}
+async function loadLibraries(){
+  const b=$('#browse'); b.innerHTML=''; drawCrumb();
+  const load=el('div',{className:'mut load',textContent:'Loading libraries\u2026'}); b.appendChild(load);
+  const d=await (await fetch('/api/libraries')).json();
+  if(d.error){ showErr(b,d.error); return; }
+  listInto(d.libraries.map(l=>({...l,label:l.title})), l=>openSection(l), null);
+}
+function openSection(lib){ push(lib.title, ()=>browseList(lib)); }
+
+let BST=null;                 // browse state for the current section
+let BIO=null;                 // IntersectionObserver
+const B_LIMIT=80;
+async function browseList(lib){
+  if(BIO){ BIO.disconnect(); BIO=null; }
+  BST={lib, sort:'title', lo:0, hi:0, total:0, loading:false};
+  const b=$('#browse'); b.innerHTML='';
+  // sort toggle
+  const st=el('div',{className:'row'}); st.style.margin='4px 0';
+  const mkSort=(val,txt)=>{ const c=el('button',{className:'chip'+(BST.sort===val?' on':''),textContent:txt});
+    c.dataset.sort=val; c.onclick=()=>setSort(val); return c; };
+  st.appendChild(mkSort('title','A\u2013Z')); st.appendChild(mkSort('year','Year'));
+  b.appendChild(st);
+  b.appendChild(el('div',{className:'letters',id:'jumps'}));
+  b.appendChild(el('div',{id:'topsent',style:'height:1px'}));
+  b.appendChild(el('ul',{id:'list'}));
+  b.appendChild(el('div',{id:'botsent',className:'mut',style:'padding:8px;text-align:center'}));
+  await loadAt(0, true);
+  BIO=new IntersectionObserver(onSentinel,{root:null,rootMargin:'400px'});
+  BIO.observe($('#topsent')); BIO.observe($('#botsent'));
+}
+function setSort(val){ if(BST.sort===val) return; BST.sort=val;
+  [...document.querySelectorAll('.row .chip[data-sort]')].forEach(c=>c.classList.toggle('on',c.dataset.sort===val));
+  loadAt(0,true); }
+async function fetchWin(off){
+  const u='/api/browse?section='+encodeURIComponent(BST.lib.key)+'&sort='+BST.sort
+    +'&offset='+off+'&limit='+B_LIMIT;
+  return (await (await fetch(u)).json());
+}
+function itemLI(it){ return BST.lib.type==='show'
+  ? rowLI(it.label,'show',()=>openShow(it))
+  : rowLI(it.label,'movie',()=>showConvert(it.key,it.label)); }
+async function loadAt(off, replace){
+  if(BST.loading) return; BST.loading=true;
+  const d=await fetchWin(off);
+  const ul=$('#list');
+  if(d.error){ showErr($('#browse'),d.error); BST.loading=false; return; }
+  BST.total=d.total;
+  if(replace){ ul.innerHTML=''; BST.lo=d.offset; BST.hi=d.offset+d.items.length;
+    for(const it of d.items) ul.appendChild(itemLI(it));
+    renderJumps(d.jumps); window.scrollTo({top:0}); }
+  BST.loading=false; updateBot();
+}
+async function loadMore(){
+  if(BST.loading || BST.hi>=BST.total) return; BST.loading=true;
+  const d=await fetchWin(BST.hi); const ul=$('#list');
+  for(const it of d.items) ul.appendChild(itemLI(it));
+  BST.hi+=d.items.length; BST.loading=false; updateBot();
+  const bs=$('#botsent');   // sentinel may still be in view -> keep filling
+  if(bs && BST.hi<BST.total && bs.getBoundingClientRect().top < innerHeight+400) loadMore();
+}
+async function loadPrev(){
+  if(BST.loading || BST.lo<=0) return; BST.loading=true;
+  const off=Math.max(0,BST.lo-B_LIMIT); const d=await fetchWin(off);
+  const ul=$('#list'); const se=document.scrollingElement||document.documentElement;
+  const before=se.scrollHeight;
+  const frag=document.createDocumentFragment();
+  for(const it of d.items) frag.appendChild(itemLI(it));
+  ul.insertBefore(frag, ul.firstChild);
+  se.scrollTop += (se.scrollHeight-before);       // keep view anchored
+  BST.lo=off; BST.loading=false;
+}
+function onSentinel(entries){
+  for(const e of entries){ if(!e.isIntersecting) continue;
+    if(e.target.id==='botsent') loadMore(); else if(e.target.id==='topsent') loadPrev(); }
+}
+function updateBot(){ const el2=$('#botsent'); if(el2) el2.textContent=(BST.hi>=BST.total)?'\u2014 end \u2014':''; }
+function renderJumps(jumps){
+  const jb=$('#jumps'); jb.innerHTML='';
+  for(const j of jumps){ const c=el('button',{className:'chip',textContent:j.label});
+    c.onclick=()=>loadAt(j.offset,true); jb.appendChild(c); }
+}
+function openShow(show){ push(show.label, ()=>loadSeasons(show)); }
+async function loadSeasons(show){
+  const b=$('#browse'); [...b.querySelectorAll('ul,.letters,.mut.load')].forEach(n=>n.remove());
+  b.appendChild(el('div',{className:'mut load',textContent:'Loading seasons\u2026'}));
+  const d=await (await fetch('/api/seasons?show='+encodeURIComponent(show.key))).json();
+  [...b.querySelectorAll('.mut.load')].forEach(n=>n.remove());
+  if(d.error){ showErr(b,d.error); return; }
+  listInto(d.items, s=>openSeason(s), null);
+}
+function openSeason(season){ push(season.label, ()=>loadEpisodes(season)); }
+async function loadEpisodes(season){
+  const b=$('#browse'); [...b.querySelectorAll('ul,.letters,.mut.load')].forEach(n=>n.remove());
+  b.appendChild(el('div',{className:'mut load',textContent:'Loading episodes\u2026'}));
+  const d=await (await fetch('/api/episodes?season='+encodeURIComponent(season.key))).json();
+  [...b.querySelectorAll('.mut.load')].forEach(n=>n.remove());
+  if(d.error){ showErr(b,d.error); return; }
+  listInto(d.items, ep=>showConvert(ep.key,ep.label), null);
+}
+
+/* ---------- convert + progress ---------- */
+function showConvert(key,label){
+  const c=$('#convert'); c.style.display='block';
+  c.innerHTML='<b id="cvtitle"></b>'+
+    '<div class="row" style="margin-top:12px">'+
+    '<select id="device"><option value="phone">Phone (colour PDF)</option>'+
+    '<option value="kindle">Kindle (grayscale EPUB)</option></select>'+
+    '<button id="read" class="read">Read</button>'+
+    '<button id="go">Convert</button></div>'+
+    '<div class="mut" style="margin-top:8px;font-size:.8rem">Read = start flipping pages now (nothing to download). Convert = build a PDF/EPUB.</div>'+
+    '<div id="prog"></div>';
+  $('#cvtitle').textContent=label;
+  $('#go').onclick=()=>startConvert(key);
+  $('#read').onclick=()=>startRead(key,label);
+  c.scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function startConvert(key){
+  const device=$('#device').value;
+  const d=await (await post('/api/convert',{key,device})).json();
+  if(d.error){ showErr($('#prog'),d.error); return; }
+  $('#convert').style.display='none';           // job now shows in Conversions
+  refreshJobs();
+  $('#jobs').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---------- conversions list (server-truth; survives refresh) ---------- */
+let jobTimer=null;
+async function refreshJobs(){
+  let d; try{ d=await (await fetch('/api/jobs')).json(); }catch(e){ return; }
+  renderJobs(d.jobs||[]);
+  const live=(d.jobs||[]).some(j=>j.state==='running'||j.state==='queued');
+  clearTimeout(jobTimer);
+  if(live) jobTimer=setTimeout(refreshJobs,1500);
+}
+function renderJobs(jobs){
+  const box=$('#jobs'); box.innerHTML='';
+  if(!jobs.length){ box.innerHTML='<div class="mut">No conversions yet.</div>'; return; }
+  for(const j of jobs){
+    const c=el('div',{className:'panel'}); c.style.marginBottom='10px';
+    const head=el('div'); head.appendChild(el('b',{textContent:j.title}));
+    c.appendChild(head);
+    if(j.state==='running'||j.state==='queued'){
+      const bar=el('div',{className:'bar'}); const fill=el('i'); fill.style.width=(j.progress||0)+'%';
+      bar.appendChild(fill); c.appendChild(bar);
+      const ph=el('div',{className:'mut',textContent:j.phase||'Working…'}); c.appendChild(ph);
+      const cancel=el('button',{className:'sec',textContent:'Cancel'});
+      cancel.style.marginTop='8px'; cancel.onclick=()=>cancelJob(j.id);
+      c.appendChild(cancel);
+    } else if(j.state==='done'){
+      for(const f of (j.files||[])){
+        const a=el('a',{className:'dl',href:'/download/'+j.id+'/'+encodeURIComponent(f)});
+        a.textContent='\u2193 '+f; c.appendChild(a);
+      }
+      if(!(j.files||[]).length) c.appendChild(el('div',{className:'mut',textContent:'Done.'}));
+    } else if(j.state==='cancelled'){
+      c.appendChild(el('div',{className:'mut',textContent:'Cancelled.'}));
+    } else {
+      const e=el('div',{className:'err',textContent:j.error||'Failed'}); c.appendChild(e);
+    }
+    box.appendChild(c);
+  }
+}
+async function cancelJob(id){
+  try{ await post('/api/cancel/'+id); }catch(e){}
+  refreshJobs();
+}
+/* ---------- reader (real-time page-by-page) ---------- */
+let RD=null;                         // {sid,pages,rows,mode,key,title,page,_last}
+let rdKeyH=null, rdResizeT=null;
+function viewport(){ return {w:Math.round(innerWidth),h:Math.round(innerHeight),
+  dpr:Math.min(6,window.devicePixelRatio||1)}; }
+function pageURL(n){ return '/api/read/'+RD.sid+'/page/'+n; }
+
+function buildReader(){
+  if($('#reader')) return;
+  const r=el('div',{id:'reader'});
+  const top=el('div',{id:'rdtop'});
+  const title=el('b',{id:'rdtitle',textContent:''});
+  const x=el('button',{className:'x',textContent:'\u2715'}); x.onclick=closeReader;
+  top.appendChild(title); top.appendChild(x);
+  const stage=el('div',{id:'rdstage'});
+  const img=el('img',{id:'rdimg',alt:'page'});
+  const msg=el('div',{id:'rdmsg',textContent:''});
+  const spin=el('div',{id:'rdspin'});
+  const zl=el('div',{id:'rdzoneL'}); zl.onclick=()=>flip(-1);
+  const zr=el('div',{id:'rdzoneR'}); zr.onclick=()=>flip(1);
+  stage.appendChild(msg); stage.appendChild(img); stage.appendChild(spin);
+  stage.appendChild(zl); stage.appendChild(zr);
+  stage.addEventListener('click',e=>{ if(e.target===stage||e.target===img) toggleChrome(); });
+  // swipe
+  let sx=0,sy=0,st=0;
+  stage.addEventListener('touchstart',e=>{ const t=e.changedTouches[0]; sx=t.clientX; sy=t.clientY; st=Date.now(); },{passive:true});
+  stage.addEventListener('touchend',e=>{ const t=e.changedTouches[0];
+    const dx=t.clientX-sx, dy=t.clientY-sy;
+    if(Date.now()-st<600 && Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4) flip(dx<0?1:-1); },{passive:true});
+  const bot=el('div',{id:'rdbot'});
+  const slider=el('input',{id:'rdslider',type:'range',min:'0',max:'0',value:'0'});
+  slider.oninput=()=>{ showPage(parseInt(slider.value,10)); };
+  const pg=el('div',{id:'rdpg',textContent:''});
+  bot.appendChild(slider); bot.appendChild(pg);
+  r.appendChild(top); r.appendChild(stage); r.appendChild(bot);
+  document.body.appendChild(r);
+}
+function openReader(label){
+  buildReader();
+  $('#rdtitle').textContent=label;
+  $('#rdmsg').textContent='Preparing to read\u2026'; $('#rdmsg').style.display='block';
+  $('#rdimg').removeAttribute('src'); $('#rdimg').classList.remove('load');
+  $('#reader').classList.add('on'); $('#reader').classList.remove('chrome-hidden');
+  document.documentElement.style.overflow='hidden';
+  rdKeyH=e=>{ if(!RD&&e.key!=='Escape') return;
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ') { e.preventDefault(); flip(1); }
+    else if(e.key==='ArrowLeft'||e.key==='ArrowUp') { e.preventDefault(); flip(-1); }
+    else if(e.key==='Escape') closeReader(); };
+  window.addEventListener('keydown',rdKeyH);
+  window.addEventListener('resize',onReaderResize);
+}
+function closeReader(){
+  const r=$('#reader'); if(r) r.classList.remove('on');
+  document.documentElement.style.overflow='';
+  window.removeEventListener('keydown',rdKeyH); rdKeyH=null;
+  window.removeEventListener('resize',onReaderResize);
+  if(RD){ const sid=RD.sid; RD=null;
+    try{ post('/api/read/'+sid+'/close'); }catch(e){} }
+}
+function readerErr(m){ const el2=$('#rdmsg'); if(el2){ el2.style.display='block'; el2.textContent=m; } }
+async function startRead(key,label){
+  const mode=($('#device')&&$('#device').value)||'phone';
+  openReader(label);
+  let d; try{
+    d=await (await post('/api/read/start',Object.assign({key,mode},viewport()))).json();
+  }catch(e){ readerErr('Could not start reading.'); return; }
+  if(!d||d.error){ readerErr((d&&d.error)||'Could not start reading.'); return; }
+  RD={sid:d.sid,pages:d.pages,rows:d.rows,mode:d.mode,key,title:label,page:0,_last:0};
+  $('#rdmsg').style.display='none';
+  $('#rdslider').max=String(Math.max(0,RD.pages-1));
+  showPage(0);
+}
+function showPage(n){
+  if(!RD) return;
+  n=Math.max(0,Math.min(n,RD.pages-1)); const dir=(n>=RD._last)?1:-1; RD._last=RD.page; RD.page=n;
+  const sl=$('#rdslider'); if(sl) sl.value=String(n);
+  const pg=$('#rdpg'); if(pg) pg.textContent=(n+1)+' / '+RD.pages;
+  RD._req=(RD._req||0)+1; const my=RD._req;         // cancel stale loads if the user moved on
+  clearTimeout(RD._spinT);                          // only show the spinner if the page is slow
+  RD._spinT=setTimeout(()=>{ if(my===RD._req) $('#rdimg').classList.add('load'); }, 150);
+  loadPage(n, dir, my, 0);
+}
+// Fetch a page; 200 = ready (show + prefetch neighbours), 202 = still extracting
+// (keep the spinner and retry). The retry/prefetch gating is what stops jump thrash.
+function loadPage(n, dir, my, tries){
+  if(!RD || my!==RD._req) return;                   // superseded by a newer flip
+  fetch(pageURL(n)).then(r=>{                        // default cache: prefetched 200s are hits
+    if(my!==RD._req) return null;
+    if(r.status===202){                             // seeking: new batch spinning up
+      $('#rdimg').classList.add('load');            // genuinely waiting -> show spinner now
+      const rd=$('#reader'); if(rd) rd.classList.remove('chrome-hidden'); // keep close/nav visible
+      if(tries<1200) setTimeout(()=>loadPage(n,dir,my,tries+1), 500);
+      return null;                                  // no prefetch while seeking
+    }
+    return r.blob();
+  }).then(b=>{
+    if(!b || my!==RD._req) return;
+    clearTimeout(RD._spinT);
+    const img=$('#rdimg');
+    if(RD._url) URL.revokeObjectURL(RD._url);
+    RD._url=URL.createObjectURL(b); img.src=RD._url; img.classList.remove('load');
+    for(let i=1;i<=2;i++){ const p=n+dir*i;          // prefetch neighbours only once ready
+      if(p>=0&&p<RD.pages){ fetch(pageURL(p)).catch(()=>{}); } }
+  }).catch(()=>{ if(my===RD._req){ clearTimeout(RD._spinT); const img=$('#rdimg');
+    img.classList.remove('load'); readerErr('That page failed to load.'); } });
+}
+function flip(step){ if(RD) showPage(RD.page+step); }
+function toggleChrome(){ const r=$('#reader'); if(r) r.classList.toggle('chrome-hidden'); }
+function onReaderResize(){
+  if(!RD) return; clearTimeout(rdResizeT);
+  rdResizeT=setTimeout(async()=>{
+    if(!RD) return;
+    const frac=RD.pages>1?RD.page/(RD.pages-1):0;
+    let d; try{
+      d=await (await post('/api/read/'+RD.sid+'/viewport',viewport())).json();
+    }catch(e){ return; }
+    if(!d||d.error) return;
+    RD.pages=d.pages; RD.rows=d.rows;
+    $('#rdslider').max=String(Math.max(0,RD.pages-1));
+    showPage(Math.round(frac*(RD.pages-1)));
+  },350);
+}
+
+$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
+push('Libraries', loadLibraries);
+fetch('/api/info').then(r=>r.json()).then(d=>{ $('#foot').textContent='video2graphicnovel '+d.version+
+  ' \u00b7 '+(d.library==='plex'?'Plex library':'folder library')+' \u00b7 MIT licensed'; }).catch(()=>{});
+refreshJobs();
+</script>
+</body></html>

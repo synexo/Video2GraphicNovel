@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "video2graphicnovel"
+dynamic = ["version"]
+description = "Turn a video and its subtitles into a searchable PDF or EPUB graphic novel, or read it live in a browser."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "synexo and the video2graphicnovel contributors" }]
+keywords = ["video", "subtitles", "comic", "graphic novel", "pdf", "epub", "kindle", "ffmpeg", "accessibility"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Text Processing :: Markup",
+]
+dependencies = [
+    "Pillow>=9.0",
+    "reportlab>=3.6",
+    "pikepdf>=5.0",
+]
+
+[project.optional-dependencies]
+gui = ["Gooey>=1.0.8"]
+server = ["Flask>=2.0", "waitress>=2.1"]
+plex = ["Flask>=2.0", "waitress>=2.1", "PlexAPI>=4.0"]
+dev = ["pytest>=7", "pypdf>=3", "Flask>=2.0"]
+
+[project.scripts]
+vgn = "vgn.core:entry"
+vgn-server = "vgn.server.app:main"
+
+[project.urls]
+Homepage = "https://github.com/synexo/Video2GraphicNovel"
+Issues = "https://github.com/synexo/Video2GraphicNovel/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "vgn.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"vgn.server" = ["page.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

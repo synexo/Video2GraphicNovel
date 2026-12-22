@@ -1,0 +1,59 @@
+{
+  "night_of_the_living_dead": {
+    "title": "Night of the Living Dead",
+    "year": 1968,
+    "license": "Public domain (United States)",
+    "license_note": "Released in 1968 without a copyright notice, which under the US copyright law of the time placed the film in the public domain on publication.",
+    "attribution": "Night of the Living Dead (1968), directed by George A. Romero. Public domain.",
+    "source_page": "https://archive.org/details/Night.Of.The.Living.Dead_1080p",
+    "video": {
+      "url": "https://archive.org/download/Night.Of.The.Living.Dead_1080p/NightOfTheLivingDead_720p.mp4",
+      "file": "NightOfTheLivingDead_720p.mp4",
+      "md5": "e8a25cd2c0918aaff740f05244cebe3a"
+    },
+    "subtitles": {
+      "file": "subtitles/night_of_the_living_dead.en.srt",
+      "license": "CC0 1.0 (machine transcription of public domain audio, made for this project with the open-source Whisper speech recognition model)"
+    },
+    "sample": {"start": 0, "end": 420}
+  },
+  "sintel": {
+    "title": "Sintel",
+    "year": 2010,
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "attribution": "© copyright Blender Foundation | www.sintel.org",
+    "source_page": "https://durian.blender.org/sharing/",
+    "video": {
+      "url": "https://download.blender.org/durian/movies/Sintel.2010.720p.mkv.zip",
+      "zip_member": "Sintel.2010.720p.mkv",
+      "file": "Sintel.2010.720p.mkv",
+      "md5": "1f5de6a3822dc9ba4f1e273df9d23c2d"
+    },
+    "subtitles": {
+      "embedded": "en",
+      "license": "CC BY 3.0 (official subtitles muxed into the Blender Foundation release)"
+    },
+    "sample": {"start": 100, "end": 330}
+  },
+  "tears_of_steel": {
+    "title": "Tears of Steel",
+    "year": 2012,
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "attribution": "(CC) Blender Foundation | mango.blender.org",
+    "source_page": "https://mango.blender.org/about",
+    "video": {
+      "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov",
+      "file": "tears_of_steel_720p.mov",
+      "md5": "8821bfe2b76c5c303ae0990a22f8802d"
+    },
+    "subtitles": {
+      "url": "https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt",
+      "file": "TOS-en.srt",
+      "md5": "f403ec94c0c49a25e71b16343be3e1dd",
+      "license": "CC BY 3.0 (official Blender Foundation subtitles)"
+    },
+    "sample": {"start": 20, "end": 240}
+  }
+}
