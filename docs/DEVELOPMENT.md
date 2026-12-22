@@ -28,7 +28,7 @@ examples/          example films catalog, download/build script, samples
 * EPUBs are written by `vgn/epub.py`. The project used to depend on EbookLib, which
   is AGPL-3.0; writing the handful of files an image EPUB needs keeps the whole
   project MIT. The output validates cleanly with epubcheck.
-* Python 3.9+. `argparse.BooleanOptionalAction` is avoided on purpose because older
+* Python 3.10+. `argparse.BooleanOptionalAction` is avoided on purpose because older
   Gooey versions choke on it (see `--no-text-layer`).
 
 ## The pipeline

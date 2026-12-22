@@ -9,14 +9,21 @@ def test_clean_keeps_sdh_and_strips_tags():
 
 def test_parse_srt(tmp_path):
     p = tmp_path / "a.srt"
-    p.write_text("\ufeff2\r\n00:00:05.5 --> 00:00:06,000\r\nSecond\r\n\r\n"
-                 "1\r\n00:00:01,000 --> 00:00:02,000\r\n<b>First</b>\r\nline two\r\n\r\n"
-                 "3\r\n00:00:09,000 --> 00:00:08,000\r\nbackwards, dropped\r\n",
-                 encoding="utf-8")
+    p.write_bytes("\ufeff2\r\n00:00:05.5 --> 00:00:06,000\r\nSecond\r\n\r\n"
+                  "1\r\n00:00:01,000 --> 00:00:02,000\r\n<b>First</b>\r\nline two\r\n\r\n"
+                  "3\r\n00:00:09,000 --> 00:00:08,000\r\nbackwards, dropped\r\n"
+                  .encode("utf-8"))
     cues = parse_srt(str(p))
     assert [c.text for c in cues] == ["First line two", "Second"]
     assert cues[0].start == 1.0 and cues[0].end == 2.0
     assert cues[1].start == 5.5
+
+
+def test_parse_srt_double_converted_line_endings(tmp_path):
+    p = tmp_path / "b.srt"
+    p.write_bytes(b"1\r\r\n00:00:01,000 --> 00:00:02,000\r\r\nHello\r\r\nthere\r\r\n\r\r\n"
+                  b"2\r\r\n00:00:03,000 --> 00:00:04,000\r\r\nAgain\r\r\n")
+    assert [c.text for c in parse_srt(str(p))] == ["Hello there", "Again"]
 
 
 def _stream(index, lang, sdh=False, forced=False, codec="subrip"):

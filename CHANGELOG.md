@@ -25,6 +25,8 @@ First open source release, built from the earlier single-file proof of concept.
 ### Fixed
 * Subtitle auto-pick no longer chooses another language's SDH track when your
   language isn't present; it reports the choice instead.
+* Subtitle files with doubled Windows line endings (`\r\r\n`) parse correctly.
+* Temporary frame folders are removed reliably on Windows.
 * `--start` keeps panel numbering global, so partial and resumed runs line up.
 * Web page: titles and file names are shown as text, never as HTML.
 * Web app: state-changing requests need a custom header (CSRF protection), and

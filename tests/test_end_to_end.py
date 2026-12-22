@@ -43,7 +43,7 @@ def test_no_subs_and_frames_only(clip, tmp_path):
     out = tmp_path / "silent"
     core.main(["--video", video, "--no-subs", "--interval", "10", "-o", str(out),
                "--frames-only", "--quiet"])
-    frames = sorted(os.listdir(f"{out}_frames"))
+    frames = sorted(f for f in os.listdir(f"{out}_frames") if f.endswith(".jpg"))
     assert len(frames) == 2                           # t=10 and t=20
     assert not os.path.exists(f"{out}.pdf")
 

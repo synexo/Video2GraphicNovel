@@ -9,7 +9,7 @@ description = "Turn a video and its subtitles into a searchable PDF or EPUB grap
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "synexo and the video2graphicnovel contributors" }]
 keywords = ["video", "subtitles", "comic", "graphic novel", "pdf", "epub", "kindle", "ffmpeg", "accessibility"]
 classifiers = [

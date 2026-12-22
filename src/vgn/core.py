@@ -85,11 +85,12 @@ def clean_cue_text(raw: str) -> str:
 
 
 def parse_srt(path: str) -> List[Cue]:
-    with open(path, "r", encoding="utf-8-sig", errors="replace") as fh:
+    # newline="" reads line endings raw, so they can be normalised here, including
+    # the "\r\r\n" of files converted to Windows line endings twice.
+    with open(path, "r", encoding="utf-8-sig", errors="replace", newline="") as fh:
         content = fh.read()
-    # Normalise line endings, split into blocks on blank lines.
-    content = content.replace("\r\n", "\n").replace("\r", "\n")
-    blocks = re.split(r"\n\s*\n", content)
+    content = content.replace("\r\r\n", "\n").replace("\r\n", "\n").replace("\r", "\n")
+    blocks = re.split(r"\n\s*\n", content)  # blocks are separated by blank lines
     cues: List[Cue] = []
     for block in blocks:
         m = _TS_RE.search(block)
@@ -488,6 +489,16 @@ def grab_frame(video: str, t: float, width: int, timeout: float = 20.0,
     if img is None:
         raise RuntimeError(f"no frame at t={t:.2f}s after retries: {err[:200]}")
     return img
+
+
+def _rmtree(path: str, attempts: int = 8) -> None:
+    """Remove a working directory. On Windows a virus scanner can hold a file that
+    was written moments ago, so retry briefly before giving up (best effort)."""
+    for i in range(attempts):
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.exists(path):
+            return
+        time.sleep(0.1 * (i + 1))
 
 
 # --------------------------------------------------------------------------- #
@@ -917,7 +928,7 @@ def produce_frames_batched(video, panels, font, out_dir, workers, quiet, opts):
                       f"skipped: {len(failures)}", end="", flush=True)
     if not quiet:
         print()
-    shutil.rmtree(os.path.join(out_dir, "_raw"), ignore_errors=True)
+    _rmtree(os.path.join(out_dir, "_raw"))
     return [(results[p.index], text_by_index[p.index]) for p in panels
             if results.get(p.index)]
 
@@ -1689,20 +1700,14 @@ def run(args):
                 os.remove(fp)
             except OSError:
                 pass
-        try:
-            os.rmdir(frames_dir)
-        except OSError:
-            pass
+        _rmtree(frames_dir)
     if pages_dir:                    # composed page images are always disposable
         for pg in pages:
             try:
                 os.remove(pg.image_path)
             except OSError:
                 pass
-        try:
-            os.rmdir(pages_dir)
-        except OSError:
-            pass
+        _rmtree(pages_dir)
     if temp_sub:                     # remove the auto-extracted temp .srt
         try:
             os.remove(temp_sub)

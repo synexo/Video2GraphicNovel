@@ -34,7 +34,7 @@ The sample books behind these previews are in [`examples/samples/`](examples/sam
 
 ## Install
 
-You need **Python 3.9+** and **ffmpeg** (with `ffprobe`) on your `PATH`.
+You need **Python 3.10+** and **ffmpeg** (with `ffprobe`) on your `PATH`.
 
 ```bash
 pip install "git+https://github.com/synexo/Video2GraphicNovel"
