@@ -19,8 +19,16 @@ whisper notld.wav --model small.en --language en --output_format srt \
         --condition_on_previous_text False --fp16 False
 ```
 
-The output was then lightly cleaned up by script: empty and repeated filler lines
-were dropped and the cues renumbered. No wording was edited by hand, so expect the
-odd misheard word or name. Fixes are welcome as pull requests.
+To save time the audio was transcribed as four parts in parallel (split at silent
+moments) and the results joined back together. The joined file was then cleaned up
+by script, with no wording edited by hand:
+
+* cues with no real words (".", single letters) and Whisper's well-known silence
+  fillers ("You", "Thank you for watching") were dropped;
+* a line repeated back to back was merged into one longer cue;
+* a cue far longer than its words take to say was shortened from the front, so its
+  frame is taken while the line is spoken.
+
+Expect the odd misheard word or name. Fixes are welcome as pull requests.
 
 The same recipe works for any video of your own that has no subtitles.

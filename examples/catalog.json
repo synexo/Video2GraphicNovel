@@ -15,7 +15,7 @@
       "file": "subtitles/night_of_the_living_dead.en.srt",
       "license": "CC0 1.0 (machine transcription of public domain audio, made for this project with the open-source Whisper speech recognition model)"
     },
-    "sample": {"start": 0, "end": 420}
+    "sample": {"start": 130, "end": 330}
   },
   "sintel": {
     "title": "Sintel",

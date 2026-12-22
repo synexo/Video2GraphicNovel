@@ -131,6 +131,9 @@ python examples/examples.py build      # full phone, Kindle and comic-style book
 python examples/examples.py samples    # the short excerpts kept in examples/samples/
 ```
 
+For scale: on a 4-core machine, the full 96-minute Night of the Living Dead (720p
+H.264, 1,054 subtitle lines) became a phone PDF and EPUB in about two minutes.
+
 ## Limitations
 
 * Image-based subtitles (PGS, VobSub) need OCR, which vgn doesn't do. Supply a text
